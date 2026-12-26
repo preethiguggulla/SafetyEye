@@ -6,7 +6,6 @@ import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
-from ultralytics import YOLO
 
 sys.path.append(os.path.dirname(__file__))
 from database import save_violation, get_all_violations
@@ -17,6 +16,7 @@ COOLDOWN_SECONDS = 5
 
 @st.cache_resource
 def load_model():
+    from ultralytics import YOLO
     return YOLO("models/best.pt")
 
 
