@@ -1,3 +1,4 @@
+import base64
 import os
 import sys
 import tempfile
@@ -38,16 +39,48 @@ def detect(model, frame, confidence):
     return frame, found
 
 
+def show_picture(image, caption):
+    """Put the picture inside the page itself, so it cannot fail to load."""
+    data = base64.b64encode(cv2.imencode(".jpg", image)[1]).decode()
+    st.markdown(f'<img src="data:image/jpeg;base64,{data}" style="width:100%">',
+                unsafe_allow_html=True)
+    st.caption(caption)
+
+
+def show_summary(found):
+    missing = len(found)
+    if missing:
+        names = ", ".join(sorted({label.replace("NO-", "") for label, _ in found}))
+        st.error(f"UNSAFE: missing {names}")
+    else:
+        st.success("No violations detected")
+
+
 def process_image(model, data, confidence):
     frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if frame is None:
         st.error("Could not read this image.")
         return
-    frame, found = detect(model, frame, confidence)
+    original = frame.copy()
+    result, found = detect(model, frame, confidence)
     for label, score in found:
         save_violation(label, score)
-    st.image(frame, channels="BGR")
-    st.metric("Violations found", len(found))
+
+    show_summary(found)
+    left, right = st.columns(2)
+    with left:
+        show_picture(original, "Original")
+    with right:
+        show_picture(result, "Detected")
+
+    if found:
+        st.subheader("What is missing")
+        st.table(pd.DataFrame(
+            [(label.replace("NO-", ""), f"{score:.0%}") for label, score in found],
+            columns=["Item", "Confidence"]))
+    st.download_button("Download result image",
+                       cv2.imencode(".jpg", result)[1].tobytes(),
+                       "safetyeye_result.jpg", "image/jpeg")
 
 
 def process_video(model, data, confidence):
@@ -72,7 +105,8 @@ def process_video(model, data, confidence):
                     last_alert[label] = seconds
                     save_violation(label, score)
                     total += 1
-            screen.image(frame, channels="BGR")
+            with screen.container():
+                show_picture(frame, "Detecting...")
         number += 1
 
     cap.release()
@@ -89,8 +123,14 @@ def show_log():
         return
     df = pd.DataFrame(rows, columns=["ID", "Type", "Confidence",
                                      "Timestamp", "Date", "Time"])
-    st.bar_chart(df["Type"].value_counts())
-    st.dataframe(df)
+    counts = df["Type"].value_counts()
+    columns = st.columns(len(counts) + 1)
+    columns[0].metric("Total violations", len(df))
+    for column, (name, count) in zip(columns[1:], counts.items()):
+        column.metric(name, int(count))
+    st.dataframe(df, hide_index=True)
+    st.download_button("Download report (CSV)", df.to_csv(index=False),
+                       "safetyeye_report.csv", "text/csv")
 
 
 def main():
