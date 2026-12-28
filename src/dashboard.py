@@ -29,6 +29,8 @@ def detect(model, frame, confidence):
         x1, y1, x2, y2 = map(int, box.xyxy[0])
         label = result.names[int(box.cls[0])]
         score = float(box.conf[0])
+        if label.startswith("NO-") and label not in VIOLATIONS:
+            continue  # this item is not required on this site
         color = (0, 255, 0)
         if label in VIOLATIONS:
             color = (0, 0, 255)
@@ -134,11 +136,16 @@ def show_log():
 
 
 def main():
+    global VIOLATIONS
     st.set_page_config(page_title="SafetyEye Dashboard", page_icon="👷",
                        layout="wide")
     st.title("SafetyEye - AI Workplace Safety Monitor")
     st.write("Upload a photo or video to check for PPE violations.")
     confidence = st.sidebar.slider("Confidence Threshold", 0.1, 1.0, 0.5)
+    required = st.sidebar.multiselect("Required PPE",
+                                      ["Hardhat", "Safety Vest", "Mask"],
+                                      default=["Hardhat", "Safety Vest"])
+    VIOLATIONS = [f"NO-{item}" for item in required]
     file = st.file_uploader("Upload image or video",
                             type=["jpg", "jpeg", "png", "mp4", "avi", "mov"])
     if file and st.button("Start Detection"):
