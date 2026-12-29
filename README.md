@@ -1,12 +1,14 @@
 # SafetyEye - AI-Powered Workplace Safety Monitor
 
-An AI-powered real-time workplace safety monitoring system that automatically detects PPE (Personal Protective Equipment) violations on construction sites using YOLOv8 computer vision.
+A computer vision app that checks photos and videos of construction sites for missing PPE (Personal Protective Equipment) using a custom-trained YOLOv8 model.
+
+![SafetyEye detection result](demo.png)
 
 ---
 
 ## Project Overview
 
-SafetyEye uses a trained YOLOv8 model to detect workers and identify safety violations such as missing helmets, safety vests and masks from live video feeds, recorded footage or CCTV streams. The system provides a complete web dashboard with real-time analytics and violation logging.
+SafetyEye detects workers, PPE and missing-item classes (no hardhat, no mask, no safety vest). Upload a photo or video to the Streamlit dashboard, choose which PPE the site requires, and get annotated results with a violation log.
 
 ---
 
@@ -16,8 +18,8 @@ SafetyEye uses a trained YOLOv8 model to detect workers and identify safety viol
 |---|---|
 | Python 3.11.9 | Core programming language |
 | YOLOv8 (Ultralytics 8.4.21) | Object detection model |
-| OpenCV | Video capture and visualization |
-| PyTorch 2.1.0 | Deep learning framework |
+| OpenCV | Image and video processing |
+| PyTorch | Deep learning framework |
 | Google Colab (Tesla T4) | GPU training environment |
 | Streamlit | Web dashboard |
 | SQLite | Violation logging database |
@@ -70,23 +72,20 @@ SafetyEye uses a trained YOLOv8 model to detect workers and identify safety viol
 ---
 
 ## Project Structure
+
+```
 SafetyEye/
+├── .streamlit/config.toml
+├── models/best.pt
 ├── reports/
-│   ├── Milestone1_Report.docx
-│   ├── Milestone2_Report.docx
-│   ├── Milestone4_Report.docx
-│   └── SafetyEye_Overall_Report.docx
 ├── src/
-│   ├── data_prep.py
-│   ├── train.py
-│   ├── detect.py
-│   ├── database.py
-│   └── dashboard.py
-├── models/
-│   └── best.pt
+│   ├── dashboard.py    # Streamlit app
+│   ├── database.py     # SQLite logging
+│   ├── detect.py       # earlier standalone detection script (not used by the app)
+│   └── train.py        # training script (reference)
 ├── dataset.yaml
-├── requirements.txt
-└── violations.db
+└── requirements.txt
+```
 
 ---
 
@@ -103,44 +102,46 @@ SafetyEye/
 
 ## Features
 
-- Real time PPE violation detection from webcam, video file or CCTV stream
-- Green bounding boxes for safe detections
-- Red bounding boxes for violations
-- 5 second cooldown to prevent duplicate alerts
-- Console alerts with timestamps
-- Streamlit web dashboard with live video feed
-- SQLite database logging all violations
-- Bar chart and timeline analytics
-- Complete violation log table
-- Confidence threshold control
+- Photo and video upload
+- Selectable required PPE (Hardhat, Safety Vest, Mask)
+- Green boxes for detections, red boxes for required items that are missing
+- Original and detected images side by side
+- 5 second cooldown on repeat alerts within a video
+- SQLite violation log with per-type counts
+- Download the annotated image and a CSV report
+- Adjustable confidence threshold
 
 ---
 
 ## How to Run
 
 ```bash
-# Clone the repository
 git clone https://github.com/preethiguggulla/SafetyEye.git
-
-# Install dependencies
+cd SafetyEye
+python -m venv .venv
+.venv\Scripts\activate        # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-
-# Run real time detection
-python src/detect.py
-
-# Run dashboard
-streamlit run src/dashboard.py
+python -m streamlit run src/dashboard.py
 ```
+
+---
+
+## Limitations
+
+- Test recall is 66.7%, so some violations can be missed. "No violations detected" does not guarantee that a site is safe.
+- Video is checked on every 5th frame.
+- The dashboard does not take live webcam or CCTV input.
 
 ---
 
 ## Reports
 
-- Milestone 1 Report - reports/Milestone1_Report.docx
-- Milestone 2 Report - reports/Milestone2_Report.docx
-- Milestone 3 Report - reports/Milestone2_Report.docx
-- Milestone 4 Report - reports/Milestone4_Report.docx
-- Overall Project Report - reports/SafetyEye_Overall_Report.docx
+- [Milestone1_Report.docx](reports/Milestone1_Report.docx)
+- [Milestone2_Report.docx](reports/Milestone2_Report.docx)
+- [Milestone3_Report.docx](reports/Milestone3_Report.docx)
+- [Milestone4_Report.docx](reports/Milestone4_Report.docx)
+- [README.md](reports/README.md)
+- [SafetyEye_Overall_Report.docx](reports/SafetyEye_Overall_Report.docx)
 
 ---
 
